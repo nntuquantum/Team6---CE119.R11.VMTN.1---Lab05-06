@@ -1,4 +1,17 @@
+# ==========================================================================
+# 				Cac thanh ghi $s dung chung trong cac chuong trinh
+# ==========================================================================
+# $s0: Chi so bien dich (a = 0, ..., h = 7).
+#      Main_final va Interactive dung de in ten bien sau khi chay ma.
+#      CompileBenchmark khong dung thanh ghi nay.
 
+# $s4: Co toi uu O1 (0 = tat, 1 = bat).
+#      Ca ba ban khoi tao bang 0. Chi Interactive cho phep doi co bang '!'.
+
+# $s5: Con tro doc chuoi. compile khoi tao tu $a0.
+# $s6: Con tro ghi lenh tiep theo trong vung code.
+# $s7: So thanh ghi tam dang dung trong ma sinh ra ($t0 den $t7).
+# ==========================================================================
 .data
 	vars: .word 18, 25, 3, 92, 0, 0, 0, 0
 	
