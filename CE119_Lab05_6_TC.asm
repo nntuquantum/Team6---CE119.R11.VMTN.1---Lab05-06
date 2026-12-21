@@ -1,30 +1,28 @@
-# ==========================================================================
-# 				Cac thanh ghi $s dung chung trong cac chuong trinh
-# ==========================================================================
-# $s0: Chi so bien dich (a = 0, ..., h = 7).
-#      Main_final va Interactive dung de in ten bien sau khi chay ma.
-#      CompileBenchmark khong dung thanh ghi nay.
+# ==============================================================================
+#                  Cac thanh ghi $s dung chung trong Lab5_TC
+# ==============================================================================
+# $s0: Chi so cua bien ben trai dau = (a = 0, ..., h = 7).
+#      run_statement giu chi so nay de in ten bien sau khi chay ma da sinh.
+# $s4: Co toi uu O1 (0 = tat, 1 = bat). Khoi tao bang 0, nhap '!' de dao co.
+# $s5: Con tro doc chuoi nguon. compile khoi tao tu $a0.
+# $s6: Dia chi ghi lenh tiep theo trong vung code. Moi lenh chiem 4 byte.
+# $s7: So thanh ghi tam dang dung trong ma sinh ra (d = 0..8).
+#      TR(i) la thanh ghi thu i trong day $t0 den $t7.
+# ==============================================================================
 
-# $s4: Co toi uu O1 (0 = tat, 1 = bat).
-#      Ca ba ban khoi tao bang 0. Chi Interactive cho phep doi co bang '!'.
-
-# $s5: Con tro doc chuoi. compile khoi tao tu $a0.
-# $s6: Con tro ghi lenh tiep theo trong vung code.
-# $s7: So thanh ghi tam dang dung trong ma sinh ra ($t0 den $t7).
-# ==========================================================================
 .data
-	vars: .word 18, 25, 3, 92, 0, 0, 0, 0
-	
+	vars: .word 18, 25, 3, 92, 0, 0, 0, 0		# Gia tri ban dau cua a, b, c, d, e, f, g, h
 	prompt: .asciiz "> "
-	input:  .space 81
+	input:  .space 81		# Toi da 80 ky tu va mot byte NUL
 	.align 2
-	code: .space 512
-	
+	code: .space 512		# Vung chua 128 lenh MIPS, moi lenh 4 byte
+	O_str: .asciiz "O1 = "
 	eq_str: .asciiz " = "
 	err_str: .asciiz "Loi E"
 	cot_str: .asciiz " tai cot "
 	nl: .asciiz "\n"
 	
+# Sau cau demo chay lien tiep tren cung mang vars. Cau 6 dung e cua cau 2.
 	demo1: .asciiz "e = a + 5"
 	demo2: .asciiz "e = a + (b - 3)"
 	demo3: .asciiz "f = d - b - c"
@@ -32,6 +30,7 @@
 	demo5: .asciiz "h = (a < b) + (c < d) - 1"
 	demo6: .asciiz "e = e + 1"
 
+# TC2: Ten lenh va dau phan cach de in hop ngu ben canh ma may.
 tc_add:      .asciiz "   add "
 tc_sub:      .asciiz "   sub "
 tc_slt:      .asciiz "   slt "
@@ -42,6 +41,7 @@ tc_sw:       .asciiz "   sw "
 tc_unknown:  .asciiz "   unknown"
 tc_comma:    .asciiz ", "
 
+# reg_names[k] chua dia chi chuoi ten thanh ghi so k (0..31).
 .align 2
 reg_names:
     .word reg0,  reg1,  reg2,  reg3,  reg4,  reg5,  reg6,  reg7
@@ -82,19 +82,24 @@ reg30: .asciiz "$fp"
 reg31: .asciiz "$ra"
 .text
 .globl main
+# ==============================================================================
+# main: Khoi tao O1 va xu ly tung dong nhap
+# Tham so : Khong co
+# Ket qua : Nhap ! de dao O1, # de chay demo, dong trong de thoat.
+# Thay doi: Truc tiep dung $s4, $a0, $a1, $v0, $t0, $ra.
+# ==============================================================================
 main:
 	li $s4 0
+input_loop:
 	li $v0 4
 	la $a0 prompt
 	syscall
-
-input_loop:
 	li $v0 8
 	la $a0 input
 	li $a1 81
 	syscall
 	
-	lbu $t0, 0($a0)
+	lbu $t0, 0($a0)		# Xet ky tu dau cua dong nhap
 
 	beq $t0, 33, dao_toi_uu
 	beq $t0, 10, exit
@@ -104,35 +109,43 @@ input_loop:
 	jal run_statement 
 	j input_loop
 	
+# ==============================================================================
+# run_statement: Bien dich, in ma va chay mot cau gan
+# Tham so : $a0 = dia chi chuoi nguon, $s4 = co O1
+# Ket qua : Cap nhat vars va in ket qua, hoac in ma loi va cot bi sai.
+# Thay doi: $a0-$a3, $v0-$v1, $t0-$t7, $s0, $s5-$s7
+# Ngan xep: 0($sp) luu $ra de tro ve input_loop hoac demo.
+# ==============================================================================
 run_statement:
 	addi $sp $sp -4
 	sw $ra 0($sp)
 	
 	jal compile
 
-	bne $v0 $zero print_err
-	move $s0 $v1
+	bne $v0 $zero print_err		# Neu co loi thi bo qua ca in ma va chay ma
+	move $s0 $v1		# Giu chi so bien dich qua loi goi ma da sinh
 	la $t0 code
 	
+# Duyet cac word tu code den truoc $s6. disassemble giu nguyen $t0.
 print_code:
 	lw $a0 0($t0)
-	li $v0 34 
+	li $v0 34		# Syscall 34 in word o dang hex
 	syscall 
-	jal disassemble
+	jal disassemble		# $a0 van chua word vua in
 	
 	la $a0 nl
 	li $v0 4
 	syscall
 	
 	addi $t0 $t0 4
-	bne $t0 $s6 print_code
+	bne $t0 $s6 print_code		# $s6 tro ngay sau lenh cuoi cung
 	
 	la $t1 code 
-	la $a0 vars
-	jalr $t1
-	move $t1 $v0
+	la $a0 vars		# Truyen dia chi mang vars cho ma vua sinh
+	jalr $t1		# Chay ma tai code, jr $ra se tro ve dong ke tiep
+	move $t1 $v0		# Giu ket qua truoc khi dung $v0 cho syscall
 	
-	addi $a0 $s0 97 
+	addi $a0 $s0 97		# Doi chi so 0..7 thanh ma ASCII cua a..h
 	li $v0 11 
 	syscall 
 	
@@ -154,6 +167,14 @@ run_statement_done:
 	jr $ra	
 	
 
+# ==============================================================================
+# compile: Phan tich cau gan theo dang bien = expr
+# Tham so : $a0 = dia chi chuoi ket thuc bang NUL hoac LF, $s4 = co O1
+# Ket qua : $v0 = 0, $v1 = chi so bien dich neu thanh cong.
+#           Neu loi, $v0 = 1, 2 hoac 3 va $v1 = dia chi bao loi.
+# Thay doi: $a0-$a3, $v0-$v1, $t0-$t5, $s5-$s7
+# Ngan xep: 0($sp) luu chi so bien dich, 4($sp) luu $ra.
+# ==============================================================================
 compile:
 	move $s5 $a0
 	la $s6 code
@@ -164,14 +185,14 @@ compile:
 	
 	jal peek
 	
-	addi $t0 $v0 -97
+	addi $t0 $v0 -97		# Tru ma ASCII cua 'a' de lay chi so bien
 	blt $t0 $zero compile_e1
 	bgt $t0 7 compile_e1
 	sw $t0 0($sp) 
 	addi $s5 $s5 1
 	  
 	jal peek
-	bne $v0 61 compile_e1
+	bne $v0 61 compile_e1		# Sau bien dich phai la dau '='
 	addi $s5 $s5 1	
 	
 	jal expr 
@@ -179,11 +200,17 @@ compile:
 	
 	
 	jal peek
-	beq $v0 0 compile_ok
-	beq $v0 10 compile_ok
+	beq $v0 0 compile_ok		# Chuoi demo ket thuc bang NUL
+	beq $v0 10 compile_ok		# Dong nhap co the ket thuc bang LF
 	j compile_e1
 
 #TV2
+# ==============================================================================
+# peek: Bo qua dau cach va xem ky tu tiep theo
+# Tham so : $s5 = vi tri dang doc
+# Ket qua : $v0 = ma ASCII cua ky tu tai $s5, chua doc qua ky tu nay.
+# Thay doi: $t0, $t1, $v0, $s5
+# ==============================================================================
 peek:
     	lbu $t0, 0($s5)
     	addi $t1, $t0, -0x20
@@ -195,6 +222,13 @@ continue:
     	addi $s5, $s5, 1
     	j peek
     
+# ==============================================================================
+# expr: Phan tich sum va cac phep so sanh < tu trai sang phai
+# Tham so : $s5 = dau bieu thuc, $s6 = vi tri ghi ma, $s7 = do sau
+# Ket qua : $v0 = 0 khi thanh cong. Neu loi, $v0 = ma loi, $v1 = vi tri loi.
+# Thay doi: $a0-$a3, $v0-$v1, $t0-$t5, $s5-$s7
+# Moi lan goi luu $ra tai 0($sp). Phep + va - duoc xu ly trong sum.
+# ==============================================================================
 expr:
     	addi $sp, $sp, -4
     	sw   $ra, 0($sp)
@@ -209,7 +243,7 @@ expr_loop:
     	addi  $s5, $s5, 1
     	jal   sum
     	bne   $v0, $0, expr_done
-    	addiu $a0, $0, 0x3C
+    	addiu $a0, $0, 0x3C		# Chi sinh slt sau khi da doc xong ve phai
     	jal   gen_op
     	j     expr_loop
 expr_ok:
@@ -219,6 +253,13 @@ expr_done:
     addi $sp, $sp, 4
     jr   $ra 
     
+# ==============================================================================
+# sum: Phan tich cac factor noi voi nhau boi dau + hoac -
+# Tham so : $s5 = dau tong, $s6 = vi tri ghi ma, $s7 = do sau
+# Ket qua : $v0 = 0 khi thanh cong. Neu loi, $v0 = ma loi, $v1 = vi tri loi.
+# Thay doi: $a0-$a3, $v0-$v1, $t0-$t5, $s5-$s7
+# Ngan xep: 0($sp) giu toan tu qua loi goi factor, 4($sp) luu $ra.
+# ==============================================================================
 sum:
     addi $sp, $sp, -8
     sw   $ra, 4($sp)
@@ -231,7 +272,7 @@ sum:
 loop_check:
     jal peek
     beq $v0, 0x2B, sum_loop # Dau cong
-    beq $v0, 0x2D, sum_loop # Dau truc
+    beq $v0, 0x2D, sum_loop # Dau tru
     li  $v0, 0
     j   sum_done
 
@@ -249,6 +290,14 @@ sum_done:
     addi $sp, $sp , 8
     jr   $ra
     
+# ==============================================================================
+# factor: Doc hang so, bien a..h hoac bieu thuc trong ngoac
+# Tham so : $s5 = dau toan hang, $s6 = vi tri ghi ma, $s7 = do sau
+# Ket qua : $v0 = 0 neu da sinh ma cho mot toan hang. Khi loi, $v1 tro den
+#           vi tri loi va $v0 = 1 (cu phap), 2 (hang qua lon) hoac 3 (het TR).
+# Thay doi: $a0-$a3, $v0-$v1, $t0-$t5, $s5-$s7
+# Moi lan goi luu $ra tai 0($sp) de co the goi lai expr trong ngoac.
+# ==============================================================================
 factor:
 
     addi $sp, $sp, -4
@@ -273,18 +322,18 @@ factor:
     # Tra ve loi syntax khi khong co ki tu hop le
     j E1
 is_number:
-    # $t0 luu vi tri doc, $t1 luu gia tri, $t2 luu number start
+    # $t0 tro den chu so dau de bao loi, $t1 giu gia tri, $t2 giu chu so moi
     move $t0, $s5
     addi $t1, $0, 0
 
 is_number_loop:
-    mul   $t1, $t1, 10
+    mul   $t1, $t1, 10		# n = n * 10 + chu so moi
     lbu   $t2, 0($s5)
     addi  $t2, $t2, -48
     add   $t1, $t1, $t2
     li    $t3, 32767
     slt   $t3, $t3, $t1
-    bne   $t3, $zero, E2
+    bne   $t3, $zero, E2		# Bao loi ngay khi gia tri vuot 32767
     addi  $s5, $s5, 1
     lbu   $t3, 0($s5)
 still_number:
@@ -293,7 +342,7 @@ still_number:
     bne   $t4, $0, is_number_loop
 
 check_depth:
-    slti  $t4, $s7, 8
+    slti  $t4, $s7, 8		# Can mot TR trong de nap hang so
     move $v1, $t0
     beq  $t4, $0, E3
 
@@ -315,10 +364,10 @@ is_char:
     j    Done
 is_bracket:
     addi $s5, $s5, 1
-    jal  expr
+    jal  expr		# Goi de quy de dich bieu thuc trong ngoac
     bne  $v0, 0, Done
     jal  peek
-    bne  $v0, 0x29, E1
+    bne  $v0, 0x29, E1		# Bieu thuc phai ket thuc bang ')'
     addi $s5, $s5, 1
 
     move $v0, $0
@@ -523,6 +572,13 @@ next:		addi $t0, $s7, 6	# $t0 = TR(d - 2) = 8 + d - 2
 end_gen_op:	lw $ra, 0($sp)	# Khoi phuc $ra va giai phong stack
 		addi $sp, $sp, 4
 		jr $ra
+
+# ==============================================================================
+# gen_end: Sinh ba lenh cuoi cua cau gan (sw, add, jr)
+# Tham so : $a0 = chi so bien dich k, $s7 = 1 (ket qua o TR(0))
+# Ket qua : Ma sinh ra ghi vars[k], tra gia tri qua $v0 roi quay ve.
+# Thay doi: $a0-$a3, $v0, $t0-$t2, $s6, $s7 (ve 0)
+# ==============================================================================
 gen_end:
 		addi $sp, $sp, -4	# Cap phat 4 byte stack de luu $ra
 		sw $ra, 0($sp)
@@ -561,6 +617,7 @@ gen_end:
 		jr $ra
 
 	
+# Cac nhanh ket thuc cua compile cung khoi phuc khung ngan xep 8 byte.
 compile_ok: 
 	lw $a0 0($sp) 
 	jal gen_end
@@ -576,9 +633,13 @@ compile_done:
 	addi $sp $sp 8
 	jr $ra
 
+# peek tra ve noi goi qua $ra, khong dung khung ngan xep cua compile.
 return_compile:
 	jr $ra
 
+# Nhanh loi cua run_statement. $v0 la ma loi, $v1 tro den vi tri sai.
+# Cot trong dong nhap = dia chi loi - dia chi input + 1 (dem tu cot 1).
+# Dung $t0-$t2, $a0, $v0 roi ve run_statement_done de khoi phuc $ra.
 print_err: 
 	move $t0 $v0
 	la $t1 input
@@ -612,37 +673,93 @@ exit:
 	li $v0 10
 	syscall 
 		
+# Nhanh '!': dao bit thap cua $s4, in trang thai O1 moi va cho nhap tiep.
 dao_toi_uu:
 	xori $s4 1
+	la $a0 O_str
+	li $v0 4
+	syscall
+
+	move $a0 $s4
+	li $v0 1 
+	syscall
+
+	la $a0 nl
+	li $v0 4
+	syscall
+
 	j input_loop
 
+# Nhanh '#': in tung cau truoc khi goi run_statement voi cung dia chi.
+# Sau moi cau, vars giu ket qua cho cau tiep theo. $s4 giu nguyen.
 demo: 
+
+	addi $sp $sp -4
+	sw $ra 0($sp)
+
 	la $a0 demo1
+	jal print_demo
 	jal run_statement
+
 	la $a0 demo2
-	jal run_statement
-	la $a0 demo3
-	jal run_statement
-	la $a0 demo4
-	jal run_statement
-	la $a0 demo5
-	jal run_statement
-	la $a0 demo6
+	jal print_demo
 	jal run_statement
 	
+	la $a0 demo3
+	jal print_demo
+	jal run_statement
+	
+	la $a0 demo4
+	jal print_demo
+	jal run_statement
+
+	la $a0 demo5
+	jal print_demo
+	jal run_statement
+
+	la $a0 demo6
+	jal print_demo
+	jal run_statement
+	
+	lw $ra 0($sp)
+	addi $sp $sp 4
 	j input_loop
 
+# ==============================================================================
+# print_demo: In cau gan va xuong dong
+# Tham so : $a0 = dia chi chuoi demo
+# Ket qua : $a0 van tro den chuoi demo de run_statement bien dich.
+# Thay doi: $t0, $v0
+# ==============================================================================
+print_demo:
+	move $t0 $a0		# Giu dia chi bieu thuc trong luc in ky tu xuong dong
+	li $v0 4
+	syscall
+	la $a0 nl
+	syscall
+	move $a0 $t0		# Tra lai dia chi chuoi truoc khi ve demo
+	jr $ra
+
+# ==============================================================================
+# disassemble: Giai ma mot lenh MIPS va in phan hop ngu (TC2)
+# Tham so : $a0 = mot word ma may 32 bit
+# Ket qua : In lenh va cac toan hang, hoac in unknown neu khong ho tro.
+# Thay doi: $a0, $v0, $t1-$t5. Giu nguyen $t0 cua print_code.
+# Luu $ra tai 0($sp) truoc cac lenh jal. Moi nhanh deu ve tc_done.
+# ==============================================================================
 disassemble:
 	addiu $sp $sp -4
 	sw $ra 0($sp)
 
-	srl $t5 $a0 26
+	srl $t5 $a0 26		# $t5 = opcode (bit 31..26)
 	srl $t1 $a0 21
-	andi $t1 $t1 0x1f
+	andi $t1 $t1 0x1f		# $t1 = rs (bit 25..21)
 	srl $t2 $a0 16
-	andi $t2 $t2 0x1f
-	beqz $t5 print_r_type
+	andi $t2 $t2 0x1f		# $t2 = rt (bit 20..16)
+	beq $t5 $zero print_r_type
 
+	# Dang I: dua bit 15 len bit 31 roi dich phai so hoc de mo rong dau.
+	# Vi du: 0x2129FFFD -> 0xFFFD0000 -> 0xFFFFFFFD (-3).
 	sll $t3 $a0 16
 	sra $t3 $t3 16
 	beq $t5 0x08 print_addi
@@ -650,10 +767,11 @@ disassemble:
 	beq $t5 0x2b tc_store
 	j tc_unsupported
 
+# Dang R: funct chon phep toan. jr chi can rs, cac lenh con lai dung rd, rs, rt.
 print_r_type:
 	srl $t3 $a0 11
-	andi $t3 $t3 0x1f
-	andi $t4 $a0 0x3f
+	andi $t3 $t3 0x1f		# $t3 = rd (bit 15..11)
+	andi $t4 $a0 0x3f		# $t4 = funct (bit 5..0)
 	beq $t4 0x08 print_jr
 	beq $t4 0x20 tc_plus
 	beq $t4 0x22 tc_minus
@@ -668,6 +786,7 @@ tc_minus:
 	j tc_three_regs
 tc_less:
 	la $a0 tc_slt
+# add, sub va slt dung chung thu tu in rd ($t3), rs ($t1), rt ($t2).
 tc_three_regs:
 	li $v0 4
 	syscall
@@ -681,6 +800,7 @@ tc_three_regs:
 	jal print_reg
 	j tc_done
 
+# jr rs: in ten thanh ghi chua dia chi nhay.
 print_jr:
 	la $a0 tc_jr
 	li $v0 4
@@ -689,6 +809,7 @@ print_jr:
 	jal print_reg
 	j tc_done
 
+# addi rt, rs, imm: in $t3 duoi dang so nguyen co dau.
 print_addi:
 	la $a0 tc_addi
 	li $v0 4
@@ -709,6 +830,7 @@ tc_load:
 	j print_mem
 tc_store:
 	la $a0 tc_sw
+# lw va sw dung chung dang rt, offset(rs). $a0 dang tro den ten lenh.
 print_mem:
 	li $v0 4
 	syscall
@@ -732,18 +854,31 @@ tc_unsupported:
 	la $a0 tc_unknown
 	li $v0 4
 	syscall
+# Khoi phuc dia chi tro ve print_code sau cac loi goi print_reg, print_comma.
 tc_done:
 	lw $ra 0($sp)
 	addiu $sp $sp 4
 	jr $ra
 
+# ==============================================================================
+# print_reg: Tra bang reg_names va in ten thanh ghi
+# Tham so : $a0 = so hieu thanh ghi k (0..31)
+# Ket qua : In chuoi tai dia chi luu trong reg_names[k].
+# Thay doi: $a0, $v0
+# ==============================================================================
 print_reg:
-	sll $a0 $a0 2
-	lw $a0 reg_names($a0)
+	sll $a0 $a0 2		# Moi phan tu trong bang dia chi chiem 4 byte
+	lw $a0 reg_names($a0)		# Nap dia chi chuoi ten thanh ghi, sau do in bang syscall 4
 	li $v0 4
 	syscall
 	jr $ra
 
+# ==============================================================================
+# print_comma: In dau phay va mot dau cach giua hai toan hang
+# Tham so : Khong co
+# Ket qua : In chuoi tc_comma.
+# Thay doi: $a0, $v0
+# ==============================================================================
 print_comma:
 	la $a0 tc_comma
 	li $v0 4

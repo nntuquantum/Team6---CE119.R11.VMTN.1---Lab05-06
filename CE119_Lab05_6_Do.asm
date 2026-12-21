@@ -26,7 +26,6 @@
 .globl main
 main:
     li $s4 0
-    li $v0 0
 	la $a0 X1
 	jal compile
     
