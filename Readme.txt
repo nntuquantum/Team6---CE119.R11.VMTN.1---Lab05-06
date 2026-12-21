@@ -5,6 +5,6 @@ Ba file ASM chính
 - Lab5_CompileBenchmark.asm — Biên dịch một biểu thức mẫu rồi thoát. Dùng để đếm số lệnh thực thi trong lần chạy.
 
 Ba thư mục nhỏ của các thành viên:
-- Final_project_Tu — Bộ phân tích biểu thức (peek, factor, sum, expr) và bản mẫu C.
-- TV1_Nam — Bộ mã hóa lệnh MIPS và sinh mã máy, kèm bản mẫu C. Tên thư mục trong github là Final_project_Nam.
-- TV3_Quan — Phần tích hợp, gồm ba file ASM chính ở trên. Tên thư mục trong github là Final_project_Quan.
+- Final_project_Tu — Bộ phân tích biểu thức (peek, factor, sum, expr) và bản mẫu C. Tên thư mục trong github là Final_project_Tu.
+- TV1_Nam — Bộ mã hóa lệnh MIPS và sinh mã máy, kèm bản mẫu C. Tên thư mục trong github là TV1_Nam.
+- TV3_Quan — Phần tích hợp, gồm ba file ASM chính ở trên. Tên thư mục trong github là TV3_Quan.
